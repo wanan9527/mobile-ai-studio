@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="无需 API 的个人移动 AI 工作室">
+<link rel="manifest" href="manifest.json">
+<title>移动 AI 工作室</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131f32;--line:#26364d;--muted:#9aabc2;--blue:#477cff;--green:#32c48d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101d32,#080e18 60%);color:#f4f7fb;font:15px system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(22px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:auto}.top{padding:24px 4px 16px}.eyebrow{color:#8eafff;font-size:12px;letter-spacing:2px;font-weight:700}.top h1{font-size:27px;margin:8px 0}.sub,.muted{color:var(--muted);font-size:13px;line-height:1.55}
+.panel{background:rgba(19,31,50,.94);border:1px solid var(--line);border-radius:18px;padding:16px;margin:13px 0;box-shadow:0 10px 30px #0002}
+h2{font-size:17px;margin:0 0 12px}.members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.member{background:#1b2a41;border:1px solid #2b3d58;border-radius:13px;padding:12px;min-width:0}.member b{display:block;font-size:14px}.member small{display:block;color:var(--muted);margin:4px 0 10px}
+a{color:#b9ccff;text-decoration:none}button,.open{border:0;border-radius:10px;padding:10px 12px;background:var(--blue);color:white;font-weight:650;font-size:13px;display:inline-block}
+button.secondary{background:#263750;color:#e5edff}button.green{background:#147b5b}
+input,textarea,select{width:100%;border:1px solid #344760;background:#0d1727;color:#fff;border-radius:11px;padding:12px;font:inherit;margin:7px 0 10px}
+textarea{min-height:100px;resize:vertical}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.task{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0;background:#101b2c}.task h3{margin:0 0 5px;font-size:15px}.task p{white-space:pre-wrap;color:var(--muted);font-size:13px;margin:5px 0}
+.pill{display:inline-block;background:#203653;color:#c9d9ff;border-radius:20px;padding:4px 8px;font-size:11px;margin:2px}
+.steps{padding-left:20px;color:#c8d4e5;line-height:1.8}.notice{border-left:3px solid #e6ad45;padding:9px 11px;background:#302819;border-radius:7px;color:#f6dfb4;font-size:13px;line-height:1.5}
+footer{text-align:center;color:#71829a;font-size:11px;padding:20px}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="eyebrow">PERSONAL AI COMMAND CENTER</div><h1>我的 AI 工作室</h1><div class="sub">六位 AI 成员 · 任务拆分 · 结果检查 · 本地保存</div></header>
+<section class="panel"><h2>AI 成员</h2><div class="members" id="members"></div></section>
+<section class="panel"><h2>创建团队任务</h2>
+<label class="muted" for="taskTitle">任务名称</label><input id="taskTitle" placeholder="例如：设计一款修仙 RPG 地图">
+<label class="muted" for="taskDesc">你希望团队完成什么？</label><textarea id="taskDesc" placeholder="尽量描述目标、要求、限制和最终交付物……"></textarea>
+<label class="muted" for="taskMode">协作方式</label><select id="taskMode"><option value="balanced">标准团队：分工、执行、评审、整合</option><option value="research">研究优先：多角度调查、证据核对</option><option value="build">制作优先：方案、实施步骤、测试</option></select>
+<button class="green" id="create">生成任务计划</button>
+</section>
+<section class="panel"><h2>当前任务流程</h2><div class="muted">生成计划后，按阶段打开 AI 官方网站，将对应提示词发给它们，再把回答粘贴回任务记录。所有记录保存在本机浏览器。</div><div id="active"></div></section>
+<section class="panel"><h2>任务档案</h2><div id="archive" class="muted">还没有保存的任务。</div></section>
+<section class="panel"><h2>安装到手机桌面</h2><ol class="steps"><li>先将本项目部署到支持 HTTPS 的静态网页托管服务。</li><li>用安卓 Chrome 打开部署后的网址。</li><li>点击浏览器菜单，选择“安装应用”或“添加到主屏幕”。</li></ol><div class="notice">首次部署需要联网。安装后，主界面和已保存任务可离线打开；调用各 AI 网站仍需要网络。</div></section>
+<footer>Mobile AI Studio · 无 API 版本 · 任务数据仅保存在当前浏览器</footer>
+</main>
+<script>
+const agents=[
+{name:"ChatGPT",role:"总指挥 / 任务规划",url:"https://chatgpt.com/",job:"负责拆解目标、制定验收标准，并最终整合团队成果。"},
+{name:"DeepSeek",role:"推理 / 执行",url:"https://chat.deepseek.com/",job:"负责核心推理、方案细化和技术执行。"},
+{name:"Gemini",role:"资料研究",url:"https://gemini.google.com/",job:"负责补充资料、比较方案和发现遗漏。"},
+{name:"Grok",role:"反方评审",url:"https://grok.com/",job:"从反面质疑方案，寻找风险、漏洞和替代思路。"},
+{name:"通义千问",role:"中文内容 / 执行",url:"https://www.qianwen.com/",job:"负责中文表达、结构整理和可执行内容。"},
+{name:"智谱 GLM",role:"独立复核",url:"https://chat.z.ai/",job:"独立检查逻辑、可行性、错误和改进空间。"}
+];
+const $=id=>document.getElementById(id);
+let tasks=JSON.parse(localStorage.getItem("mais_tasks")||"[]"), current=null;
+function save(){localStorage.setItem("mais_tasks",JSON.stringify(tasks));render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("members").innerHTML=agents.map(a=>`<div class="member"><b>${a.name}</b><small>${a.role}</small><a class="open" href="${a.url}" target="_blank" rel="noopener">打开官网 ↗</a></div>`).join("");
+function plan(task){
+const research=task.mode==="research", build=task.mode==="build";
+return [
+{agent:"ChatGPT",stage:"规划与拆解",prompt:`你是 AI 团队总指挥。请把以下任务拆解成清晰子任务，定义交付物、验收标准、依赖关系和风险。不要假设其他 AI 已经完成工作。\n\n任务：${task.desc}`},
+{agent:"DeepSeek",stage:research?"核心分析":"核心执行",prompt:`请作为核心执行专家，独立完成任务的核心部分。给出推理过程的简明摘要、具体方案、关键假设和待验证事项。任务：${task.desc}`},
+{agent:"Gemini",stage:research?"资料与证据补充":"补充研究",prompt:`请对以下任务进行独立资料研究与方案补充。区分确定事实、推断和不确定信息；如能联网，请给出可核查来源。任务：${task.desc}`},
+{agent:"通义千问",stage:build?"实施步骤":"内容完善",prompt:`请把以下任务转化为清晰、完整、可执行的中文成果。注意细节、步骤、格式和实际操作性。任务：${task.desc}`},
+{agent:"Grok",stage:"反方挑战",prompt:`你是严格的反方评审。请审查以下任务方案或目标，主动寻找逻辑漏洞、遗漏、风险、不可行之处，并提出更好的替代方案。不要为了迎合而赞同。任务：${task.desc}\n\n已有成果请在下方补充：`},
+{agent:"智谱 GLM",stage:"独立质量检查",prompt:`请作为独立 QA 审查员，检查下面任务成果的事实准确性、逻辑一致性、完整性和可执行性。列出严重问题、一般问题及具体修正建议。任务：${task.desc}\n\n待检查成果请在下方补充：`},
+{agent:"ChatGPT",stage:"最终整合与修订",prompt:`请整合团队成果，逐条处理评审意见，修正可确认的问题，并标注仍无法确认的内容。输出最终交付物、修改说明和遗留风险。原始任务：${task.desc}\n\n请把其他成员的回答粘贴在这里：`}
+];
+}
+function create(){
+const title=$("taskTitle").value.trim(),desc=$("taskDesc").value.trim();
+if(!title||!desc){alert("请填写任务名称和任务描述。");return}
+const t={id:Date.now(),title,desc,mode:$("taskMode").value,created:new Date().toLocaleString(),steps:plan({desc,mode:$("taskMode").value}).map((s,i)=>({...s,done:false,result:""}))};
+tasks.unshift(t);current=t.id;$("taskTitle").value="";$("taskDesc").value="";save();
+}
+function render(){
+$("archive").innerHTML=tasks.length?tasks.map(t=>`<div class="task"><h3>${esc(t.title)}</h3><p>${esc(t.created)} · ${t.steps.filter(s=>s.done).length}/${t.steps.length} 阶段完成</p><button class="secondary" onclick="selectTask(${t.id})">打开任务</button> <button class="secondary" onclick="deleteTask(${t.id})">删除</button></div>`).join(""):"还没有保存的任务。";
+const t=tasks.find(x=>x.id===current);if(!t){$("active").innerHTML='<p class="muted">请先创建任务，或从任务档案打开已有任务。</p>';return}
+$("active").innerHTML=`<h3>${esc(t.title)}</h3><p class="muted">${esc(t.desc)}</p>`+t.steps.map((s,i)=>`<div class="task"><span class="pill">第 ${i+1} 阶段</span><span class="pill">${esc(s.agent)}</span><h3>${esc(s.stage)}</h3><p>${esc(s.prompt)}</p><div class="row"><button onclick="copyPrompt(${t.id},${i})">复制提示词</button><button class="secondary" onclick="openAgent('${esc(s.agent)}')">打开 ${esc(s.agent)}</button></div><textarea id="result${i}" placeholder="将 ${esc(s.agent)} 的回答粘贴到这里……">${esc(s.result)}</textarea><button class="${s.done?'secondary':'green'}" onclick="saveResult(${t.id},${i})">${s.done?'已保存 · 更新回答':'保存回答并标记完成'}</button></div>`).join("");
+}
+window.selectTask=id=>{current=id;render()};
+window.deleteTask=id=>{if(confirm("确定删除这个任务及其本地记录？")){tasks=tasks.filter(t=>t.id!==id);if(current===id)current=null;save()}};
+window.copyPrompt=(id,i)=>{const t=tasks.find(x=>x.id===id);navigator.clipboard.writeText(t.steps[i].prompt).then(()=>alert("提示词已复制。请切换到对应 AI 网站粘贴。")).catch(()=>alert("复制失败，请长按提示词手动复制。"))};
+window.openAgent=name=>{const a=agents.find(x=>x.name===name);if(a)window.open(a.url,"_blank","noopener")};
+window.saveResult=(id,i)=>{const t=tasks.find(x=>x.id===id);t.steps[i].result=$("result"+i).value;t.steps[i].done=true;save()};
+$("create").addEventListener("click",create);render();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script></body></html>
